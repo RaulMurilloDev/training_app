@@ -1,5 +1,4 @@
 import tkinter as tk
-from tkinter import messagebox
 import sqlite3
 from datetime import datetime
 import os
@@ -18,7 +17,6 @@ class launch_training_two(tk.Toplevel):
         self.correct_count = 0
         self.current_q = 0
 
-        # Define your questions: each question is a dict with 4 images and the index of correct image
         self.questions = [
             {
                 "images": [
@@ -27,7 +25,8 @@ class launch_training_two(tk.Toplevel):
                     "assets/second_training/water.png",
                     "assets/second_training/mountain.png"
                 ],
-                "correct": 0  # index of correct image
+                "correct": 0,
+                "question_text": "¿Cuál es el cielo?"
             },
             {
                 "images": [
@@ -36,7 +35,8 @@ class launch_training_two(tk.Toplevel):
                     "assets/second_training/bird.png",
                     "assets/second_training/fish.png"
                 ],
-                "correct": 1
+                "correct": 1,
+                "question_text": "¿Cuál es el perro?"
             },
             # Add more questions here...
         ]
@@ -46,28 +46,29 @@ class launch_training_two(tk.Toplevel):
     def ask_user_info(self):
         self.clear_frame()
 
-        tk.Label(self, text="Ingrese su número de reloj:", fg="white", bg="#040323", font=("Arial", 16)).pack(pady=10)
-        self.clock_entry = tk.Entry(self, font=("Arial", 16))
+        container = tk.Frame(self, bg="#040323")
+        container.place(relx=0.5, rely=0.5, anchor='center')
+
+        tk.Label(container, text="Ingrese su número de reloj:", fg="white", bg="#040323", font=("Arial", 16)).pack(pady=10)
+        self.clock_entry = tk.Entry(container, font=("Arial", 16))
         self.clock_entry.pack(pady=5)
 
-        tk.Label(self, text="Ingrese su nombre:", fg="white", bg="#040323", font=("Arial", 16)).pack(pady=10)
-        self.name_entry = tk.Entry(self, font=("Arial", 16))
+        tk.Label(container, text="Ingrese su nombre:", fg="white", bg="#040323", font=("Arial", 16)).pack(pady=10)
+        self.name_entry = tk.Entry(container, font=("Arial", 16))
         self.name_entry.pack(pady=5)
 
-        tk.Button(self, text="Continuar", command=self.save_user, font=("Arial", 16), bg="#070543", fg="white").pack(pady=20)
+        tk.Button(container, text="Continuar", command=self.save_user, font=("Arial", 16), bg="#070543", fg="white").pack(pady=20)
 
     def save_user(self):
         clock_number = self.clock_entry.get().strip()
         name = self.name_entry.get().strip()
 
         if not clock_number or not name:
-            messagebox.showwarning("Faltan datos", "Debe ingresar ambos campos.")
-            return
+            return  # silently ignore or you can add inline warning label if needed
 
         conn = sqlite3.connect("database/users.db")
         cursor = conn.cursor()
 
-        # Check if user exists
         cursor.execute("SELECT id FROM users WHERE clock_number=?", (clock_number,))
         row = cursor.fetchone()
         if row:
@@ -87,86 +88,77 @@ class launch_training_two(tk.Toplevel):
             return
 
         question = self.questions[self.current_q]
-        self.photo_images = []  # Keep references to avoid GC
+        self.photo_images = []
 
-        tk.Label(self, text=f"Pregunta {self.current_q +1} de {len(self.questions)}", fg="white", bg="#040323", font=("Arial", 20)).pack(pady=15)
-        frame = tk.Frame(self, bg="#040323")
-        frame.pack()
+        container = tk.Frame(self, bg="#040323")
+        container.place(relx=0.5, rely=0.5, anchor='center')
+
+        tk.Label(container, text=f"Pregunta {self.current_q + 1} de {len(self.questions)}", fg="white", bg="#040323", font=("Arial", 20)).pack(pady=(0, 10))
+
+        tk.Label(container, text=question.get("question_text", "Seleccione la imagen correcta"), fg="white", bg="#040323", font=("Arial", 18)).pack(pady=(0, 25))
+
+        images_frame = tk.Frame(container, bg="#040323")
+        images_frame.pack()
 
         for idx, img_path in enumerate(question["images"]):
             if not os.path.exists(img_path):
-                tk.Label(frame, text=f"Imagen no encontrada:\n{img_path}", fg="red", bg="#040323").grid(row=0, column=idx, padx=15)
+                tk.Label(images_frame, text=f"Imagen no encontrada:\n{img_path}", fg="red", bg="#040323").grid(row=0, column=idx, padx=15)
                 continue
 
             img = tk.PhotoImage(file=img_path)
-            self.photo_images.append(img)  # keep reference
-            btn = tk.Button(frame, image=img, command=lambda i=idx: self.check_answer(i), bd=3, relief="raised")
-            btn.grid(row=0, column=idx, padx=20, pady=20)
+            self.photo_images.append(img)
+            btn = tk.Button(images_frame, image=img, command=lambda i=idx: self.check_answer(i), bd=3, relief="raised")
+            btn.grid(row=0, column=idx, padx=15, pady=15)
 
     def check_answer(self, selected_index):
         self.attempts += 1
-
         correct_index = self.questions[self.current_q]["correct"]
 
         if selected_index == correct_index:
             self.correct_count += 1
-            messagebox.showinfo("Correcto", "¡Respuesta correcta!")
             self.current_q += 1
             self.start_quiz()
         else:
-            messagebox.showerror("Incorrecto", "Respuesta incorrecta. Intenta de nuevo.")
+            # For wrong answer just stay on same question silently (or you can add inline feedback)
+            pass
 
     def show_results(self):
         self.clear_frame()
-        tk.Label(self, text="Resultados", fg="white", bg="#040323", font=("Arial", 24)).pack(pady=30)
-        tk.Label(self, text=f"Intentos: {self.attempts}", fg="white", bg="#040323", font=("Arial", 18)).pack(pady=10)
-        tk.Label(self, text=f"Respuestas Correctas: {self.correct_count} de {len(self.questions)}",
-                 fg="white", bg="#040323", font=("Arial", 18)).pack(pady=10)
+        container = tk.Frame(self, bg="#040323")
+        container.place(relx=0.5, rely=0.5, anchor='center')
+
+        tk.Label(container, text="Resultados", fg="white", bg="#040323", font=("Arial", 24)).pack(pady=30)
+        tk.Label(container, text=f"Intentos: {self.attempts}", fg="white", bg="#040323", font=("Arial", 18)).pack(pady=10)
+        tk.Label(container, text=f"Respuestas Correctas: {self.correct_count} de {len(self.questions)}", fg="white", bg="#040323", font=("Arial", 18)).pack(pady=10)
 
         self.save_results()
 
-        tk.Button(self, text="Cerrar", command=self.destroy, font=("Arial", 16), bg="#070543", fg="white").pack(pady=40)
+        tk.Button(container, text="Cerrar", command=self.destroy, font=("Arial", 16), bg="#070543", fg="white").pack(pady=40)
 
     def save_results(self):
         conn = sqlite3.connect("database/users.db")
         cursor = conn.cursor()
 
-        # Create table if not exists for this quiz results:
         cursor.execute("""
-            CREATE TABLE IF NOT EXISTS training_two_results (
-                user_id INTEGER PRIMARY KEY,
-                attempts INTEGER,
-                correct_count INTEGER,
-                date TEXT,
-                FOREIGN KEY(user_id) REFERENCES users(id)
-            )
-        """)
-
-        # Check if user already has a result
-        cursor.execute("SELECT attempts, correct_count FROM training_two_results WHERE user_id=?", (self.user_id,))
+            SELECT attempts, score FROM training_two_results WHERE user_id=?
+            ORDER BY attempts DESC LIMIT 1
+        """, (self.user_id,))
         row = cursor.fetchone()
 
-        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        attempts = 1
+        if row:
+            attempts = row[0] + 1  # increment attempts
 
-        if row is None:
-            cursor.execute("""
-                INSERT INTO training_two_results (user_id, attempts, correct_count, date)
-                VALUES (?, ?, ?, ?)
-            """, (self.user_id, self.attempts, self.correct_count, now))
-        else:
-            # Update if current correct_count is higher or attempts is lower (better)
-            # Adjust logic as needed:
-            old_attempts, old_correct = row
-            if (self.correct_count > old_correct) or (self.correct_count == old_correct and self.attempts < old_attempts):
-                cursor.execute("""
-                    UPDATE training_two_results
-                    SET attempts=?, correct_count=?, date=?
-                    WHERE user_id=?
-                """, (self.attempts, self.correct_count, now, self.user_id))
+        # Use self.correct_count as the score
+        cursor.execute("""
+            INSERT INTO training_two_results (user_id, score, attempts, date)
+            VALUES (?, ?, ?, ?)
+        """, (self.user_id, self.correct_count, attempts, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
 
         conn.commit()
         conn.close()
 
+        
     def clear_frame(self):
         for widget in self.winfo_children():
             widget.destroy()

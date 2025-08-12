@@ -21,23 +21,38 @@ def create_database():
                             name TEXT NOT NULL
                         )''')
 
-        # Training One results table
+        # Training One results table with attempts column
         cursor.execute('''CREATE TABLE IF NOT EXISTS training_one_results (
                             id INTEGER PRIMARY KEY AUTOINCREMENT,
                             user_id INTEGER NOT NULL,
                             score INTEGER NOT NULL,
+                            attempts INTEGER DEFAULT 0,
                             date TEXT NOT NULL,
                             FOREIGN KEY (user_id) REFERENCES users(id)
                         )''')
+
+        # Training Two results table (example structure)
+        cursor.execute('''
+                            CREATE TABLE IF NOT EXISTS training_two_results (
+                                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                                user_id INTEGER NOT NULL,
+                                score INTEGER NOT NULL,
+                                attempts INTEGER NOT NULL,
+                                date TEXT NOT NULL,
+                                FOREIGN KEY (user_id) REFERENCES users(id)
+                            )
+                        ''')
+
 
         conn.commit()
         print('Tables created successfully')
     except Exception as e:
         print("Error creating database:", e)
-        traceback.print_exc()
     finally:
         if conn:
             conn.close()
+
+
             
 
 class App(tk.Tk):
@@ -67,30 +82,30 @@ class App(tk.Tk):
         self.cursoUnoBtn.bind("<Leave>", lambda e: self.cursoUnoBtn.config(bg="#070543", font=('Arial', 16)))
         self.cursoUnoBtn.grid(row=4, column=1, sticky="nsew")
 
-        self.cursoDosBtn = tk.Button(self.main_menu, bg="#070543", text="Entrenamiento Dos {En proceso}", 
+        self.cursoDosBtn = tk.Button(self.main_menu, bg="#070543", text="Entrenamiento Dos", 
                                       foreground='white', font=('Arial', 16), anchor='center',
                                       command=lambda:launch_training_two(self))
         self.cursoDosBtn.bind("<Enter>", lambda e: self.cursoDosBtn.config(bg="#100C83", font=('Arial', 16)))
         self.cursoDosBtn.bind("<Leave>", lambda e: self.cursoDosBtn.config(bg="#070543", font=('Arial', 16)))
         self.cursoDosBtn.grid(row=4, column=5, sticky="nsew")
 
-        self.cursoTresBtn = tk.Button(self.main_menu, bg="#070543", text="Entrenamiento Tres {En proceso}", 
+        self.cursoTresBtn = tk.Button(self.main_menu, bg="#070543", text="Entrenamiento Tres *", 
                                       foreground='white', font=('Arial', 16), anchor='center',
-                                      command=lambda:messagebox.showinfo('TESTER', 'Primer Curso'))
+                                      command=lambda:messagebox.showinfo('TESTER', 'Por implementar'))
         self.cursoTresBtn.bind("<Enter>", lambda e: self.cursoTresBtn.config(bg="#100C83", font=('Arial', 16)))
         self.cursoTresBtn.bind("<Leave>", lambda e: self.cursoTresBtn.config(bg="#070543", font=('Arial', 16)))
         self.cursoTresBtn.grid(row=4, column=8, sticky="nsew")
 
-        self.cursoCuatroBtn = tk.Button(self.main_menu, bg="#070543", text="Entrenamiento Cuatro {En proceso}", 
+        self.cursoCuatroBtn = tk.Button(self.main_menu, bg="#070543", text="Entrenamiento Cuatro *", 
                                       foreground='white', font=('Arial', 16), anchor='center',
-                                      command=lambda:messagebox.showinfo('TESTER', 'Primer Curso'))
+                                      command=lambda:messagebox.showinfo('TESTER', 'Por implementar'))
         self.cursoCuatroBtn.bind("<Enter>", lambda e: self.cursoCuatroBtn.config(bg="#100C83", font=('Arial', 16)))
         self.cursoCuatroBtn.bind("<Leave>", lambda e: self.cursoCuatroBtn.config(bg="#070543", font=('Arial', 16)))
         self.cursoCuatroBtn.grid(row=4, column=11, sticky="nsew")
 
-        self.cursoCincoBtn = tk.Button(self.main_menu, bg="#070543", text="Entrenamiento Cinco {En proceso}", 
+        self.cursoCincoBtn = tk.Button(self.main_menu, bg="#070543", text="Entrenamiento Cinco *", 
                                       foreground='white', font=('Arial', 16), anchor='center',
-                                      command=lambda:messagebox.showinfo('TESTER', 'Primer Curso'))
+                                      command=lambda:messagebox.showinfo('TESTER', 'Por implementar'))
         self.cursoCincoBtn.bind("<Enter>", lambda e: self.cursoCincoBtn.config(bg="#100C83", font=('Arial', 16)))
         self.cursoCincoBtn.bind("<Leave>", lambda e: self.cursoCincoBtn.config(bg="#070543", font=('Arial', 16)))
         self.cursoCincoBtn.grid(row=4, column=11, sticky="nsew")
@@ -120,8 +135,13 @@ class App(tk.Tk):
 
 def main():
     create_database()
-    
     app = App()
+
+    def on_closing():
+        app.destroy()
+        app.quit()
+
+    app.protocol("WM_DELETE_WINDOW", on_closing)
     app.mainloop()
 
 if __name__ == "__main__":
